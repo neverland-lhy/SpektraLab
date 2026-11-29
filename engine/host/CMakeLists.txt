@@ -1,13 +1,12 @@
 # spektralab-host: the engine as a child process (desktop/HOST-PROTOCOL.md).
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/Codecs.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/InputCodecs.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/LensCorrection.cmake")
 add_executable(spektralab-host
     main.cpp
     pair_source.cpp
     image_io.cpp
     input_formats.cpp
-    lens_correction.cpp
+    lens_stub.cpp
     output.cpp
     output_codecs.cpp
     platform.cpp
@@ -21,7 +20,7 @@ target_include_directories(spektralab-host PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../src"
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb")
-target_link_libraries(spektralab-host PRIVATE spk_image_io spk_libraw spektralab_engine spektralab_core spk_codec_jpeg spk_codec_png spk_input_codecs spk_lens)
+target_link_libraries(spektralab-host PRIVATE spk_image_io spk_libraw spektralab_engine spektralab_core spk_codec_jpeg spk_codec_png spk_input_codecs)
 if(DEFINED SPEKTRALAB_HOST_VERSION)
     target_compile_definitions(spektralab-host PRIVATE SPEKTRALAB_HOST_VERSION="${SPEKTRALAB_HOST_VERSION}")
 endif()
@@ -37,23 +36,12 @@ if(BUILD_TESTING)
                 ENVIRONMENT "PYTHONIOENCODING=utf-8")
         endforeach()
     endif()
-    add_executable(spk_host_lens ../tests/host_lens.cpp lens_correction.cpp platform.cpp)
-    target_compile_features(spk_host_lens PRIVATE cxx_std_20)
-    target_include_directories(spk_host_lens PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../src")
-    target_link_libraries(spk_host_lens PRIVATE spk_lens)
-    if(WIN32)
-        target_link_libraries(spk_host_lens PRIVATE shell32)
-    endif()
-    if(MINGW AND SPEKTRALAB_STATIC_RUNTIME)
-        target_link_options(spk_host_lens PRIVATE -static)
-    endif()
-    add_test(NAME spk_host_lens COMMAND spk_host_lens "${CMAKE_CURRENT_BINARY_DIR}/lens-tests")
-    add_executable(spk_host_inputs ../tests/host_inputs.cpp image_io.cpp input_formats.cpp lens_correction.cpp platform.cpp
+    add_executable(spk_host_inputs ../tests/host_inputs.cpp image_io.cpp input_formats.cpp lens_stub.cpp platform.cpp
         stb_impl.cpp tiff_ifd.cpp white_balance.cpp)
     target_compile_features(spk_host_inputs PRIVATE cxx_std_20)
     target_include_directories(spk_host_inputs PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../src"
         "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb")
-    target_link_libraries(spk_host_inputs PRIVATE spk_image_io spk_libraw spk_input_codecs spk_lens)
+    target_link_libraries(spk_host_inputs PRIVATE spk_image_io spk_libraw spk_input_codecs)
     if(WIN32)
         target_link_libraries(spk_host_inputs PRIVATE shell32 ole32 propsys)
     endif()
@@ -85,11 +73,11 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME spk_host_pair_source COMMAND spk_host_pair_source)
     add_executable(spk_host_codecs ../tests/host_codecs.cpp output.cpp output_codecs.cpp platform.cpp stb_impl.cpp
-        image_io.cpp input_formats.cpp lens_correction.cpp tiff_ifd.cpp white_balance.cpp)
+        image_io.cpp input_formats.cpp lens_stub.cpp tiff_ifd.cpp white_balance.cpp)
     target_compile_features(spk_host_codecs PRIVATE cxx_std_20)
     target_include_directories(spk_host_codecs PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../include"
         "${CMAKE_CURRENT_SOURCE_DIR}/../src" "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb")
-    target_link_libraries(spk_host_codecs PRIVATE spk_image_io spk_libraw spektralab_engine spektralab_core spk_codec_jpeg spk_codec_png spk_input_codecs spk_lens)
+    target_link_libraries(spk_host_codecs PRIVATE spk_image_io spk_libraw spektralab_engine spektralab_core spk_codec_jpeg spk_codec_png spk_input_codecs)
     if(WIN32)
         target_link_libraries(spk_host_codecs PRIVATE shell32 ole32 propsys)
     endif()
